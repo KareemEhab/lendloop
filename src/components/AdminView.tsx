@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api";
 import { convexQuery } from "@convex-dev/react-query";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { AdminAutomation } from "./AdminAutomation";
 import { AdminHistory } from "./AdminHistory";
 import { AdminLenders } from "./AdminLenders";
 import { AdminLoans } from "./AdminLoans";
@@ -12,6 +13,7 @@ import { RowSkeletons } from "./Skeleton";
 export const ADMIN_TABS = [
   { id: "loans", label: "Loans" },
   { id: "lenders", label: "Lenders" },
+  { id: "automation", label: "Automation" },
   { id: "history", label: "History" },
 ] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number]["id"];
@@ -46,6 +48,7 @@ export function AdminView({ tab }: { tab: AdminTab }) {
       </nav>
       {tab === "loans" ? <AdminLoans /> : null}
       {tab === "lenders" ? <AdminLenders /> : null}
+      {tab === "automation" ? <AdminAutomation /> : null}
       {tab === "history" ? <AdminHistory /> : null}
     </>
   );

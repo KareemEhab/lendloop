@@ -5,7 +5,15 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
 import type { Id } from "./_generated/dataModel";
-import type { Category, Condition, LoanStatus, Role } from "./lib/domain";
+import type {
+  Category,
+  Condition,
+  DeliveryErrorCode,
+  DeliveryStatus,
+  DeliveryType,
+  LoanStatus,
+  Role,
+} from "./lib/domain";
 import schema from "./schema";
 
 export const modules = import.meta.glob([
@@ -86,4 +94,32 @@ export function addLoan(
   },
 ) {
   return t.run((ctx) => ctx.db.insert("loans", { toolName: "Cordless drill", ...loan }));
+}
+
+// Seeds a delivery directly, in any state, without going through a loan change.
+export function addDelivery(
+  t: TestConvex,
+  delivery: {
+    loanId: Id<"loans">;
+    recipientId: Id<"users">;
+    key: string;
+    status: DeliveryStatus;
+    kind?: "notification" | "reminder";
+    type?: DeliveryType;
+    dispatchAttempts?: number;
+    claimId?: string;
+    claimedUntil?: number;
+    errorCode?: DeliveryErrorCode;
+    updatedAt?: number;
+  },
+) {
+  return t.run((ctx) =>
+    ctx.db.insert("deliveries", {
+      kind: "notification",
+      type: "loan.approved",
+      dispatchAttempts: 0,
+      updatedAt: Date.now(),
+      ...delivery,
+    }),
+  );
 }

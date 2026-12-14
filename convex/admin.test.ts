@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { addLoan, addTool, addUser, newTest, setToday } from "./test.setup";
+import { addDelivery, addLoan, addTool, addUser, newTest, setToday } from "./test.setup";
 
 const TODAY = "2026-03-10";
 const page = { paginationOpts: { numItems: 20, cursor: null } };
@@ -243,5 +243,198 @@ describe("admin.listAudit", () => {
     expect(rows[2]).toMatchObject({ actorName: null, targetName: "Omar", detail: "admin" });
     expect(rows[0].targetName).toBeNull();
     expect(JSON.stringify(rows)).not.toContain("@");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Automation tab (spec 005 section 5)
+// ---------------------------------------------------------------------------
+
+const failedDelivery = (
+  s: S,
+  overrides: Partial<Parameters<typeof addDelivery>[1]> = {},
+) =>
+  loanOn(s, "approved").then((loanId) =>
+    addDelivery(s.t, {
+      loanId,
+      recipientId: s.omar.id,
+      key: `${loanId}:loan.approved`,
+      status: "failed",
+      dispatchAttempts: 5,
+      errorCode: "UNREACHABLE",
+      claimId: "run-a",
+      ...overrides,
+    }),
+  );
+
+describe("automation functions", () => {
+  for (const name of ["retryDelivery", "listFailedDeliveries", "listWorkflowFailures"] as const) {
+    it(`${name} refuses signed-out callers, users, and the lender and borrower on the loan`, async () => {
+      const s = await setup();
+      const deliveryId = await failedDelivery(s);
+      const call = (who: { as: typeof s.root.as } | null) => {
+        const client = who?.as ?? s.t;
+        return name === "retryDelivery"
+          ? client.mutation(api.admin.retryDelivery, { deliveryId })
+          : client.query(api.admin[name], page);
+      };
+      expect(await codeOf(call(null))).toBe("UNAUTHENTICATED");
+      expect(await codeOf(call(s.omar))).toBe("FORBIDDEN");
+      expect(await codeOf(call(s.maya))).toBe("FORBIDDEN");
+      expect((await s.t.run((ctx) => ctx.db.get(deliveryId)))?.status).toBe("failed");
+      expect(await auditRows(s)).toEqual([]);
+    });
+  }
+});
+
+describe("admin.retryDelivery", () => {
+  it("puts a failed notification back in the queue, schedules a send and writes one audit row", async () => {
+    const s = await setup();
+    const deliveryId = await failedDelivery(s);
+
+    await s.root.as.mutation(api.admin.retryDelivery, { deliveryId });
+
+    const row = await s.t.run((ctx) => ctx.db.get(deliveryId));
+    expect(row).toMatchObject({ status: "queued", dispatchAttempts: 0 });
+    expect(row).not.toHaveProperty("errorCode");
+    expect(row).not.toHaveProperty("claimId");
+    const jobs = await s.t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    expect(jobs.filter((job) => job.name.endsWith("deliveries:dispatch"))).toHaveLength(1);
+    const rows = await auditRows(s);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      actorId: s.root.id,
+      action: "delivery.retried",
+      targetId: deliveryId,
+    });
+  });
+
+  it("sends the message again with a fresh set of attempts", async () => {
+    const s = await setup();
+    const deliveryId = await failedDelivery(s);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
+    process.env.N8N_WEBHOOK_URL = "https://n8n.example.test/webhook/loan-events";
+    process.env.CONVEX_TO_N8N_SECRET = "z".repeat(40);
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await s.root.as.mutation(api.admin.retryDelivery, { deliveryId });
+      await s.t.finishAllScheduledFunctions(vi.runAllTimers);
+    } finally {
+      vi.unstubAllGlobals();
+      delete process.env.N8N_WEBHOOK_URL;
+      delete process.env.CONVEX_TO_N8N_SECRET;
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await s.t.run((ctx) => ctx.db.get(deliveryId))).toMatchObject({
+      status: "dispatched",
+      dispatchAttempts: 1,
+    });
+  });
+
+  it("refuses a message that is not failed, and a repeated click", async () => {
+    const s = await setup();
+    for (const status of ["queued", "dispatched", "claimed", "sent"] as const) {
+      const deliveryId = await failedDelivery(s, { status, key: `k:${status}` });
+      expect(await codeOf(s.root.as.mutation(api.admin.retryDelivery, { deliveryId }))).toBe("CONFLICT");
+      expect((await s.t.run((ctx) => ctx.db.get(deliveryId)))?.status).toBe(status);
+    }
+    const failed = await failedDelivery(s, { key: "k:failed" });
+    await s.root.as.mutation(api.admin.retryDelivery, { deliveryId: failed });
+    expect(await codeOf(s.root.as.mutation(api.admin.retryDelivery, { deliveryId: failed }))).toBe(
+      "CONFLICT",
+    );
+    expect(await auditRows(s)).toHaveLength(1);
+  });
+
+  it("refuses a reminder, which the next daily run covers", async () => {
+    const s = await setup();
+    const deliveryId = await failedDelivery(s, { kind: "reminder", type: "loan.overdue" });
+    expect(await codeOf(s.root.as.mutation(api.admin.retryDelivery, { deliveryId }))).toBe("INVALID");
+    expect((await s.t.run((ctx) => ctx.db.get(deliveryId)))?.status).toBe("failed");
+    expect(await auditRows(s)).toEqual([]);
+  });
+
+  it("reports a missing delivery and writes no audit row", async () => {
+    const s = await setup();
+    const deliveryId = await failedDelivery(s);
+    await s.t.run((ctx) => ctx.db.delete(deliveryId));
+    expect(await codeOf(s.root.as.mutation(api.admin.retryDelivery, { deliveryId }))).toBe("NOT_FOUND");
+    expect(await auditRows(s)).toEqual([]);
+  });
+
+  it("is limited by the admin action limit", async () => {
+    const s = await setup();
+    const deliveryId = await failedDelivery(s);
+    for (let i = 0; i < 120; i++) {
+      await s.root.as.mutation(api.admin.setTrustedLender, { userId: s.maya.id, isTrusted: i % 2 === 0 });
+    }
+    expect(await codeOf(s.root.as.mutation(api.admin.retryDelivery, { deliveryId }))).toBe("RATE_LIMITED");
+    expect((await s.t.run((ctx) => ctx.db.get(deliveryId)))?.status).toBe("failed");
+  });
+});
+
+describe("admin.listFailedDeliveries and admin.listWorkflowFailures", () => {
+  it("lists only failed deliveries, newest first, with no emails, names or ids of people", async () => {
+    const s = await setup();
+    const older = await failedDelivery(s, { key: "k:1", updatedAt: Date.now() - 5000 });
+    const newer = await failedDelivery(s, { key: "k:2", errorCode: "NO_EMAIL", updatedAt: Date.now() });
+    await failedDelivery(s, { key: "k:3", status: "sent" });
+    await failedDelivery(s, { key: "k:4", status: "queued" });
+
+    const { page: rows } = await s.root.as.query(api.admin.listFailedDeliveries, page);
+    expect(rows.map((row) => row._id)).toEqual([newer, older]);
+    expect(rows[0]).toMatchObject({
+      kind: "notification",
+      type: "loan.approved",
+      toolName: "Cordless drill",
+      errorCode: "NO_EMAIL",
+      attempts: 5,
+    });
+    expect(Object.keys(rows[0]).sort()).toEqual([
+      "_id",
+      "attempts",
+      "errorCode",
+      "kind",
+      "toolName",
+      "type",
+      "updatedAt",
+    ]);
+    expect(JSON.stringify(rows)).not.toMatch(/@|Maya|Omar/);
+  });
+
+  it("is paginated", async () => {
+    const s = await setup();
+    await failedDelivery(s, { key: "k:1" });
+    await failedDelivery(s, { key: "k:2" });
+    const first = await s.root.as.query(api.admin.listFailedDeliveries, {
+      paginationOpts: { numItems: 1, cursor: null },
+    });
+    expect(first.page).toHaveLength(1);
+    expect(first.isDone).toBe(false);
+  });
+
+  it("lists workflow failures, newest first, with a fixed error code only", async () => {
+    const s = await setup();
+    for (const [executionId, createdAt] of [["1", 100], ["2", 200]] as const) {
+      await s.t.run((ctx) =>
+        ctx.db.insert("automationFailures", {
+          workflow: "LendLoop: overdue reminders",
+          executionId,
+          errorCode: "WORKFLOW_ERROR",
+          createdAt,
+        }),
+      );
+    }
+    const { page: rows } = await s.root.as.query(api.admin.listWorkflowFailures, page);
+    expect(rows.map((row) => row.executionId)).toEqual(["2", "1"]);
+    expect(Object.keys(rows[0]).sort()).toEqual([
+      "_id",
+      "createdAt",
+      "errorCode",
+      "executionId",
+      "workflow",
+    ]);
   });
 });

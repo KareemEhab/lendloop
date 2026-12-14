@@ -68,3 +68,41 @@ export type AuditDetail = (typeof AUDIT_DETAILS)[number];
 
 export const auditActionValidator = oneOf(AUDIT_ACTIONS);
 export const auditDetailValidator = oneOf(AUDIT_DETAILS);
+
+// Spec 005: deliveries (one row per message a person should receive).
+export const DELIVERY_KINDS = ["notification", "reminder"] as const;
+export const DELIVERY_TYPES = [
+  "loan.created",
+  "loan.approved",
+  "loan.declined",
+  "loan.cancelled",
+  "loan.returned",
+  "loan.overdue",
+] as const;
+export const DELIVERY_STATUSES = [
+  "queued",
+  "dispatched",
+  "claimed",
+  "sent",
+  "failed",
+] as const;
+// A fixed list, so personal data cannot leak into failure records.
+export const ERROR_CODES = [
+  "SEND_FAILED",
+  "NO_EMAIL",
+  "BAD_RESPONSE",
+  "WORKFLOW_ERROR",
+  "TRUNCATED",
+  "UNREACHABLE",
+  "REJECTED",
+  "TIMED_OUT",
+] as const;
+export type DeliveryKind = (typeof DELIVERY_KINDS)[number];
+export type DeliveryType = (typeof DELIVERY_TYPES)[number];
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+export type DeliveryErrorCode = (typeof ERROR_CODES)[number];
+
+export const deliveryKindValidator = oneOf(DELIVERY_KINDS);
+export const deliveryTypeValidator = oneOf(DELIVERY_TYPES);
+export const deliveryStatusValidator = oneOf(DELIVERY_STATUSES);
+export const errorCodeValidator = oneOf(ERROR_CODES);

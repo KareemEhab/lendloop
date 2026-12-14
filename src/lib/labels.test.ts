@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describeAudit, formatDateRange, loanStatusLabel } from "./labels";
+import { ERROR_CODES } from "../../convex/lib/domain";
+import { describeAudit, deliveryTypeLabel, errorCodeLabel, formatDateRange, loanStatusLabel } from "./labels";
 
 describe("labels", () => {
   it("writes status in words, and says overdue", () => {
@@ -22,5 +23,11 @@ describe("labels", () => {
       describeAudit({ ...base, actorName: "Root", action: "lender.trust_changed", detail: "untrusted" }),
     ).toBe("Root removed trusted status from Maya.");
     expect(describeAudit({ ...base, actorName: "Root", action: "listing.removed" })).toContain("123xyz");
+  });
+
+  it("explains every failure code in words, and says so when none was recorded", () => {
+    for (const code of ERROR_CODES) expect(errorCodeLabel(code).length).toBeGreaterThan(10);
+    expect(errorCodeLabel(undefined)).toBe("No reason was recorded.");
+    expect(deliveryTypeLabel("loan.overdue")).toBe("Overdue reminder");
   });
 });

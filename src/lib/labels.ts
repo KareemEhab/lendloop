@@ -3,6 +3,8 @@ import type {
   AuditDetail,
   Category,
   Condition,
+  DeliveryErrorCode,
+  DeliveryType,
   LoanStatus,
 } from "@convex/lib/domain";
 
@@ -82,4 +84,34 @@ export function describeAudit(row: {
     case "delivery.retried":
       return `${actor} retried a failed message.`;
   }
+}
+
+const DELIVERY_TYPE_LABELS: Record<DeliveryType, string> = {
+  "loan.created": "New request",
+  "loan.approved": "Request approved",
+  "loan.declined": "Request declined",
+  "loan.cancelled": "Request cancelled",
+  "loan.returned": "Tool returned",
+  "loan.overdue": "Overdue reminder",
+};
+
+export function deliveryTypeLabel(type: DeliveryType): string {
+  return DELIVERY_TYPE_LABELS[type];
+}
+
+// What went wrong, in words an operator can act on. The codes are a fixed
+// list, so this never repeats anything a person typed.
+const ERROR_LABELS: Record<DeliveryErrorCode, string> = {
+  SEND_FAILED: "The email could not be sent.",
+  NO_EMAIL: "The person has no email address.",
+  BAD_RESPONSE: "n8n or Convex answered with something unexpected.",
+  WORKFLOW_ERROR: "A workflow stopped with an error.",
+  TRUNCATED: "More overdue loans than one run can handle.",
+  UNREACHABLE: "n8n could not be reached, or is not set up.",
+  REJECTED: "n8n refused the message.",
+  TIMED_OUT: "n8n did not finish in time.",
+};
+
+export function errorCodeLabel(code: DeliveryErrorCode | undefined): string {
+  return code ? ERROR_LABELS[code] : "No reason was recorded.";
 }

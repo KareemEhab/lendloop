@@ -42,7 +42,7 @@ queued → dispatched → claimed → sent
 2. `dispatch` (internal action) POSTs to `N8N_WEBHOOK_URL`, signed, with a 10-second timeout:
    `{ eventId, type, toolName, startDate, endDate, recipient: { name, email } }`. `eventId` is the key. Nothing else is sent.
 3. `2xx` → `dispatched`. Network errors, timeouts, `429` and `5xx` are retried after 10s, 1m, 5m and 30m, then `failed`. Any other `4xx` fails at once.
-4. A cron job every 10 minutes sends again anything stuck in `dispatched`, or `claimed` with an expired lease, for over 30 minutes, within the same attempt limit. Otherwise it becomes `failed`. Reminders are not re-sent by Convex: a stuck one becomes `failed` and the next daily run covers it.
+4. A cron job every 10 minutes sends again anything stuck in `dispatched`, or `claimed` with an expired lease, for over 30 minutes, within the same attempt limit. Otherwise it becomes `failed`. It also picks up anything `queued` for over an hour: actions run at most once, so one that dies mid-send would otherwise wait forever. Reminders are not re-sent by Convex: a stuck one becomes `failed`, and the next reminder run picks it up.
 
 ## 4. HTTP endpoints (`convex/http.ts`)
 
@@ -56,9 +56,9 @@ All are `POST`, signed, JSON, with strictly checked bodies (`400` on a bad shape
 | `/n8n/deliveries/result` | `{ eventId, claimId, status: "sent" \| "failed", errorCode? }` | `{ ok: true }` |
 | `/n8n/failures` | `{ workflow, executionId, errorCode, eventId? }` | `{ ok: true }` |
 
-- **Claim** is what prevents duplicates. It succeeds only if the delivery is not `sent` and has no live claim by someone else. It lasts 10 minutes. The same `claimId` claiming again succeeds. Two runs cannot both claim, because Convex mutations are serialized.
+- **Claim** is what prevents duplicates. It succeeds only if the delivery is not `sent` and has no live claim by someone else. It lasts 10 minutes. A `failed` delivery can be claimed, so running the reminders again on the same day retries the ones that failed. The same `claimId` claiming again succeeds. Two runs cannot both claim, because Convex mutations are serialized.
 - `reminders/claim` creates the row when needed, and refuses if the loan is no longer overdue or `date` is not today (UTC).
-- `deliveries/result` is accepted only from the current `claimId`. Reporting `sent` twice is fine. `failed` never overwrites `sent`.
+- `deliveries/result` is accepted only from the current `claimId`. Reporting `sent` twice is fine. `failed` never overwrites `sent`, but `sent` does replace `failed` for the same claim: the email went out, so showing a failure would invite a duplicate retry.
 - `loans/overdue` leaves out loans already reminded today and returns 100 at most. `truncated: true` says there were more.
 - `errorCode` is one of a short fixed list (`SEND_FAILED`, `NO_EMAIL`, `BAD_RESPONSE`, `WORKFLOW_ERROR`, `TRUNCATED`, `UNREACHABLE`, `REJECTED`, `TIMED_OUT`). Free text is refused, so personal data cannot leak into failure records.
 
@@ -79,3 +79,5 @@ The Automation tab shows failed deliveries and workflow failures, with no emails
 - Repeating each endpoint call leaves the same data.
 - The webhook body has exactly the listed keys.
 - A bad signature changes nothing in the database.
+- A delivery left `queued` by a dead action is sent again by the cron job.
+- A failed reminder can be claimed again the same day. A late `sent` from the same claim replaces `failed`.

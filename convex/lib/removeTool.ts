@@ -16,7 +16,7 @@ export async function cancelPendingAndDelete(
       q.eq("toolId", tool._id).eq("status", "pending"),
     );
   for await (const loan of pending) {
-    await transitionLoan(ctx, loan, "cancelled");
+    await transitionLoan(ctx, loan, "cancelled", { listingRemoved: true });
   }
   await ctx.db.delete(tool._id);
 }
