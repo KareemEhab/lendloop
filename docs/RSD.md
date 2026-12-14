@@ -3,7 +3,7 @@
 **Product:** LendLoop, a neighborhood tool-lending board
 **Tagline:** Borrow what you need. Lend what you don't.
 **Status:** Approved for build
-**Source:** Fluence full-stack take-home brief
+**Source:** a full-stack take-home brief
 
 ## 1. Purpose
 

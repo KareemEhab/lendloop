@@ -18,7 +18,7 @@ Three workflows send the emails. n8n and Mailpit (a fake inbox) run in Docker, b
    npx convex env set N8N_WEBHOOK_URL http://localhost:5678/webhook/loan-events
    ```
 3. `docker compose -f n8n/docker-compose.yml up -d`
-4. Open http://localhost:5678 once and create the owner account (any local-only email and password).
+4. Open http://localhost:5678 and create the owner account (any local-only email and password). You need it only to open the editor: `npm run n8n:setup` in the next step works without it.
 5. `npm run n8n:setup` creates the three credentials (the secrets go straight from `n8n/.env` into n8n's encrypted store), imports the three workflows, publishes them and restarts n8n.
 6. Start Convex (`npx convex dev`). Emails appear at http://localhost:8025.
 
