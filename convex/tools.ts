@@ -11,6 +11,7 @@ import {
   TOOL_LIMITS,
 } from "./lib/domain";
 import { fail } from "./lib/errors";
+import { enforceLimit } from "./lib/rateLimits";
 import { cancelPendingAndDelete } from "./lib/removeTool";
 import { checkToolText } from "./lib/toolRules";
 
@@ -163,6 +164,7 @@ export const create = mutation({
   returns: v.id("tools"),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx);
+    await enforceLimit(ctx, "createListing", me);
     const fields = cleanToolText(args);
 
     const mine = await ctx.db
@@ -190,6 +192,7 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx);
+    await enforceLimit(ctx, "editListing", me);
     const tool = await loadOwnedTool(ctx, args.toolId, me._id);
     const fields = cleanToolText({
       name: args.name ?? tool.name,
@@ -207,6 +210,7 @@ export const remove = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const me = await requireUser(ctx);
+    await enforceLimit(ctx, "editListing", me);
     const tool = await loadOwnedTool(ctx, args.toolId, me._id);
     const active = await ctx.db
       .query("loans")

@@ -47,3 +47,18 @@ export const categoryValidator = oneOf(CATEGORIES);
 export const conditionValidator = oneOf(CONDITIONS);
 export const loanStatusValidator = oneOf(LOAN_STATUSES);
 export const roleValidator = oneOf(ROLES);
+
+// Spec 008: what the audit log can record. Fixed lists, so no free text (and
+// no emails or names) can ever end up in it.
+export const AUDIT_ACTIONS = [
+  "role.changed",
+  "listing.removed",
+  "lender.trust_changed",
+  "delivery.retried",
+] as const;
+export const AUDIT_DETAILS = ["trusted", "untrusted", "user", "admin"] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+export type AuditDetail = (typeof AUDIT_DETAILS)[number];
+
+export const auditActionValidator = oneOf(AUDIT_ACTIONS);
+export const auditDetailValidator = oneOf(AUDIT_DETAILS);

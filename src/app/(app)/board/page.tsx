@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { CATEGORIES } from "@convex/lib/domain";
 import type { Metadata } from "next";
+import { BoardGreeting } from "@/components/BoardGreeting";
 import { BoardView } from "@/components/BoardView";
 import { CategoryFilter } from "@/components/CategoryFilter";
 
@@ -14,7 +15,8 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
 
   return (
     <>
-      <h1 className="mb-4 text-3xl font-bold">The board</h1>
+      <h1 className="mb-1 text-3xl font-bold">The board</h1>
+      <BoardGreeting />
       <CategoryFilter selected={category} />
       <BoardView category={category} />
     </>

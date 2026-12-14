@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { writeAudit } from "./lib/audit";
 import { roleValidator } from "./lib/domain";
 import { fail } from "./lib/errors";
 
@@ -90,6 +91,13 @@ export const setRole = internalMutation({
       fail("NOT_FOUND", `Expected exactly one user, found ${matches.length}.`);
     }
     await ctx.db.patch(matches[0]._id, { role: args.role });
+    // No actor: this runs from the Convex CLI, so the log shows "Operator".
+    await writeAudit(ctx, {
+      actorId: null,
+      action: "role.changed",
+      targetId: matches[0]._id,
+      detail: args.role,
+    });
     return null;
   },
 });

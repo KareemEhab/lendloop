@@ -1,17 +1,24 @@
 import type { Category } from "@convex/lib/domain";
 import { api } from "@convex/_generated/api";
 import { fetchQuery } from "convex/nextjs";
-import { io } from "next/cache";
+import { cacheLife } from "next/cache";
 import { ToolShape } from "./ToolShape";
 import { CATEGORY_LABELS } from "@/lib/labels";
 
+// One copy shared by every visitor, refreshed at most every 30 seconds, so a
+// burst of visits reaches Convex about twice a minute. Nothing personal is in
+// it. The short lifetime keeps it out of the build, so it never ships stale.
+async function loadPublicTools() {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 30, expire: 60 });
+  return fetchQuery(api.tools.listPublic, {});
+}
+
 // If Convex is down the page still loads and says so.
 export async function PublicTools() {
-  // Keeps this out of the build: the list is fetched fresh for every request.
-  await io();
   let tools: { name: string; category: Category }[];
   try {
-    tools = await fetchQuery(api.tools.listPublic, {});
+    tools = await loadPublicTools();
   } catch {
     return (
       <p className="notice">

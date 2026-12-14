@@ -8,11 +8,13 @@
  * @module
  */
 
+import type * as lib_audit from "../lib/audit.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_availability from "../lib/availability.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_domain from "../lib/domain.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_rateLimits from "../lib/rateLimits.js";
 import type * as lib_removeTool from "../lib/removeTool.js";
 import type * as lib_toolRules from "../lib/toolRules.js";
 import type * as tools from "../tools.js";
@@ -25,11 +27,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "lib/audit": typeof lib_audit;
   "lib/auth": typeof lib_auth;
   "lib/availability": typeof lib_availability;
   "lib/dates": typeof lib_dates;
   "lib/domain": typeof lib_domain;
   "lib/errors": typeof lib_errors;
+  "lib/rateLimits": typeof lib_rateLimits;
   "lib/removeTool": typeof lib_removeTool;
   "lib/toolRules": typeof lib_toolRules;
   tools: typeof tools;
@@ -62,4 +66,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};

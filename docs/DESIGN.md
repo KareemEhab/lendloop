@@ -83,3 +83,16 @@ loading.
   with a phone keyboard. Only delete uses a modal, because it asks for a decision.
 - **Cards for everything, with shadows.** The cards are flat, with a thin border.
   The board grid is the only decoration.
+
+## Theme and security headers (specs 008 and 009)
+
+- **Theme switch:** System (default), Light, Dark, in the header. The choice is saved
+  in `localStorage`. A small inline script in `<head>` applies a saved Light or Dark
+  before the first paint, so there is no flash. System needs no script: CSS follows
+  the device setting.
+- **Why every page renders per request:** the strict Content-Security-Policy uses a
+  nonce, and a nonce cannot be put into a prerendered page. So the root layout is
+  dynamic (`instant = false`) and the static shell is gone. The public tool list is
+  still cached for 30 seconds on the server, so Convex is not hit once per visitor.
+- **Rejected:** a cookie-based theme (needs a server read on every page),
+  and `unsafe-inline` for scripts (defeats the policy).

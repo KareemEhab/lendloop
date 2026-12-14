@@ -58,3 +58,7 @@ Convex queries are live: the server pushes changes and the client already de-dup
 - Headers are present on `/` and `/board`, and the browser console shows no CSP errors.
 - Each admin action writes exactly one audit row; a refused one writes none. No public function can change the log.
 - Signing out and in as someone else shows none of the first person's data.
+
+## Decision made while building
+
+A strict CSP needs a fresh nonce on every page, and a pre-built page cannot carry one: its scripts were blocked and the page never became interactive. **We chose the strict policy over pre-built pages.** Every page now renders per request. The 30-second shared cache still keeps the public page from querying Convex for each visitor, so the cost is a few milliseconds of rendering, not database load. The other choice, allowing inline scripts without a nonce, would weaken the main protection against injected scripts.

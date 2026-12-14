@@ -1,7 +1,9 @@
 "use client";
 
 import { api } from "@convex/_generated/api";
-import { useConvexAuth, useMutation } from "convex/react";
+import { useConvexMutation } from "@convex-dev/react-query";
+import { useMutation } from "@tanstack/react-query";
+import { useConvexAuth } from "convex/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { errorMessage } from "@/lib/errors";
 
@@ -11,24 +13,25 @@ type Status = "working" | "ready" | "error";
 // when it exists, so their queries never run before the account does.
 export function EnsureUser({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const ensureCurrent = useMutation(api.users.ensureCurrent);
+  const { mutate: ensureCurrent } = useMutation({
+    mutationFn: useConvexMutation(api.users.ensureCurrent),
+  });
   const [status, setStatus] = useState<Status>("working");
   const [message, setMessage] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    let cancelled = false;
-    ensureCurrent()
-      .then(() => !cancelled && setStatus("ready"))
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        setMessage(errorMessage(error));
-        setStatus("error");
-      });
-    return () => {
-      cancelled = true;
-    };
+    ensureCurrent(
+      {},
+      {
+        onSuccess: () => setStatus("ready"),
+        onError: (error) => {
+          setMessage(errorMessage(error));
+          setStatus("error");
+        },
+      },
+    );
   }, [isAuthenticated, ensureCurrent, attempt]);
 
   function retry() {

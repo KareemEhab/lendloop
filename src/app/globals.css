@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
-/* Colors are written once, here. docs/DESIGN.md explains the choices. */
+/* Colors are written once, here, by role. docs/DESIGN.md explains the choices.
+   Light is the default. Dark is its own palette and appears twice: once for the
+   chosen "Dark" theme, once for "System" on a dark device. The contrast test
+   checks that the two copies match. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --surface: #e7ece8;
   --surface-raised: #f8faf8;
   --text: #14211c;
@@ -16,8 +19,24 @@
   --danger: #a4262c;
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #111a17;
+  --surface-raised: #1a2521;
+  --text: #e8efea;
+  --text-muted: #a9b9b1;
+  --border: #4a5c54;
+  --control-border: #7c8f87;
+  --accent: #6fd1b5;
+  --on-accent: #0b1411;
+  --badge: #f2c230;
+  --on-badge: #14211c;
+  --danger: #ff9ea3;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --surface: #111a17;
     --surface-raised: #1a2521;
     --text: #e8efea;
@@ -26,8 +45,10 @@
     --control-border: #7c8f87;
     --accent: #6fd1b5;
     --on-accent: #0b1411;
+    --badge: #f2c230;
+    --on-badge: #14211c;
     --danger: #ff9ea3;
-  }
+    }
 }
 
 @theme inline {
@@ -204,5 +225,21 @@ h3 {
   }
   :focus-visible {
     outline-color: Highlight;
+  }
+}
+
+@layer components {
+  .theme-switch {
+    @apply flex rounded-md border border-control bg-raised p-0.5;
+  }
+  .theme-switch label span {
+    @apply inline-flex min-h-10 cursor-pointer items-center rounded px-3 text-sm text-soft;
+  }
+  .theme-switch input:checked + span {
+    @apply bg-accent font-semibold text-on-accent;
+  }
+  .theme-switch input:focus-visible + span {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
   }
 }

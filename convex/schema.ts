@@ -1,6 +1,8 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
+  auditActionValidator,
+  auditDetailValidator,
   categoryValidator,
   conditionValidator,
   loanStatusValidator,
@@ -42,4 +44,14 @@ export default defineSchema({
     .index("by_lender", ["lenderId"])
     .index("by_borrower", ["borrowerId"])
     .index("by_status_endDate", ["status", "endDate"]),
+
+  // Append-only: nothing updates or deletes a row. See convex/lib/audit.ts.
+  auditLog: defineTable({
+    // null means the Convex CLI (the operator), not a signed-in person.
+    actorId: v.union(v.id("users"), v.null()),
+    action: auditActionValidator,
+    targetId: v.string(),
+    detail: v.optional(auditDetailValidator),
+    at: v.number(),
+  }).index("by_at", ["at"]),
 });

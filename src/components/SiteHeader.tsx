@@ -2,6 +2,7 @@ import { Show, SignInButton, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SignedInNav } from "./SignedInNav";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 export function SiteHeader() {
   return (
@@ -24,6 +25,7 @@ export function SiteHeader() {
             </SignInButton>
           </Show>
         </Suspense>
+        <ThemeSwitch />
       </div>
     </header>
   );

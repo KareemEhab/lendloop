@@ -2,7 +2,8 @@
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
+import { convexQuery, useConvexMutation } from "@convex-dev/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useAnnounce } from "./Announcer";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -11,10 +12,16 @@ import { ToolCard } from "./ToolCard";
 import { ToolForm } from "./ToolForm";
 
 export function ListingsView() {
-  const tools = useQuery(api.tools.listMine);
-  const createTool = useMutation(api.tools.create);
-  const updateTool = useMutation(api.tools.update);
-  const removeTool = useMutation(api.tools.remove);
+  const { data: tools, isError } = useQuery(convexQuery(api.tools.listMine, {}));
+  const { mutateAsync: createTool } = useMutation({
+    mutationFn: useConvexMutation(api.tools.create),
+  });
+  const { mutateAsync: updateTool } = useMutation({
+    mutationFn: useConvexMutation(api.tools.update),
+  });
+  const { mutateAsync: removeTool } = useMutation({
+    mutationFn: useConvexMutation(api.tools.remove),
+  });
 
   const announce = useAnnounce();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -54,7 +61,11 @@ export function ListingsView() {
         </div>
       ) : null}
 
-      {tools === undefined ? (
+      {isError ? (
+        <p role="alert" className="notice">
+          We couldn&rsquo;t load your listings. Reload the page to try again.
+        </p>
+      ) : tools === undefined ? (
         <CardSkeletons />
       ) : tools.length === 0 ? (
         <p className="notice">

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 // Shared helpers for the tests. The double extension keeps this file out of
 // the Convex bundle, and out of the module list below.
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { vi } from "vitest";
 import type { Id } from "./_generated/dataModel";
@@ -17,7 +18,9 @@ export const modules = import.meta.glob([
 export type TestConvex = ReturnType<typeof newTest>;
 
 export function newTest() {
-  return convexTest(schema, modules);
+  const t = convexTest(schema, modules);
+  rateLimiterTest.register(t);
+  return t;
 }
 
 // Only Date is faked, so convex-test's own timers keep working.
