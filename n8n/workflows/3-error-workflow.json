@@ -1,0 +1,247 @@
+{
+  "id": "LLerror000000001",
+  "name": "LendLoop: error workflow",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-4000-8000-000000000117",
+              "name": "convexUrl",
+              "value": "http://host.docker.internal:3211",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000118",
+              "name": "mailFrom",
+              "value": "LendLoop <noreply@lendloop.test>",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "name": "Failure code: WORKFLOW_ERROR",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-4000-8000-000000000120",
+              "name": "errorCode",
+              "value": "WORKFLOW_ERROR",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000124",
+      "name": "Report failure: build request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-4000-8000-000000000122",
+              "name": "ts",
+              "value": "={{ Math.floor(Date.now() / 1000) }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000123",
+              "name": "body",
+              "value": "={{ JSON.stringify({ workflow: $('Error Trigger').item.json.workflow.name, executionId: String($('Error Trigger').item.json.execution?.id ?? 'trigger-' + Date.now()), errorCode: $json.errorCode }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000125",
+      "name": "Report failure: sign",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.ts }}./n8n/failures.{{ $json.body }}",
+        "dataPropertyName": "sig",
+        "encoding": "hex"
+      },
+      "credentials": {
+        "crypto": {
+          "id": "LLcryptoSign0001",
+          "name": "LendLoop: sign to Convex"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000126",
+      "name": "Report failure: call Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.convexUrl }}/n8n/failures",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.ts }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "=v1={{ $json.sig }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000127",
+      "name": "Note: what this reports",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        20
+      ],
+      "parameters": {
+        "content": "## Error workflow for the two other workflows\nReports the **workflow name**, the **execution id** and the fixed code `WORKFLOW_ERROR` to Convex (`/n8n/failures`), signed. It never reads the error message or any item data, so no email address or name can reach the failure record.\nLinked from workflows 1 and 2 under Settings > Error workflow. **Settings** is the one place to change the Convex address (the `.convex.site` URL; `http://host.docker.internal:3211` for local Convex) and the sender address.",
+        "width": 900,
+        "height": 150,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Report failure: build request": {
+      "main": [
+        [
+          {
+            "node": "Report failure: sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report failure: sign": {
+      "main": [
+        [
+          {
+            "node": "Report failure: call Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Failure code: WORKFLOW_ERROR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Failure code: WORKFLOW_ERROR": {
+      "main": [
+        [
+          {
+            "node": "Report failure: build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false,
+    "timezone": "UTC"
+  },
+  "pinData": {},
+  "tags": []
+}

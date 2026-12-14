@@ -1,0 +1,47 @@
+# Local n8n plus Mailpit (a fake inbox). Everything listens on 127.0.0.1 only.
+# Start:  docker compose -f n8n/docker-compose.yml up -d
+name: lendloop-n8n
+
+services:
+  n8n:
+    # Pinned by version and digest, so a rebuild is the same build.
+    image: docker.n8n.io/n8nio/n8n:2.50.11@sha256:7c7e05379833719a0956c63d4c729420cb47e872614557df03521b81c0ab0fa5
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      # Credentials in n8n's database are encrypted with this. Keep it: without
+      # it saved credentials cannot be read again.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?copy n8n/.env.example to n8n/.env and fill it in}
+      WEBHOOK_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      # Successful runs hold an email address, so they are not kept. Failed
+      # runs are kept for 7 days (168 hours), then pruned.
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      # Left at n8n's default (blocked): workflows cannot read $env, so the two
+      # signing secrets live only in n8n credentials.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      # Lets the workflows reach Convex running on this computer.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      - mailpit
+
+  mailpit:
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # inbox: http://localhost:8025
+    # SMTP (1025) is reachable from n8n as mailpit:1025 and is not published.
+
+volumes:
+  n8n_data:

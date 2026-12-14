@@ -10,7 +10,10 @@
     "lint": "eslint --max-warnings 0",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "test:e2e": "next build && playwright test"
+    "test:e2e": "next build && playwright test",
+    "check:workflows": "node scripts/check-workflows.mjs",
+    "n8n:setup": "node scripts/n8n-setup.mjs",
+    "n8n:export": "node scripts/n8n-export.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.0",
