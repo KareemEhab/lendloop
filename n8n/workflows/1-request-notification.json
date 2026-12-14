@@ -316,8 +316,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2240,
-        120
+        3140,
+        0
       ],
       "parameters": {
         "conditions": {
@@ -330,7 +330,7 @@
           "conditions": [
             {
               "id": "00000000-0000-4000-8000-000000000024",
-              "leftValue": "={{ !!$json.email }}",
+              "leftValue": "={{ !!$('Parse event').item.json.email }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -350,7 +350,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2460,
+        3360,
         360
       ],
       "parameters": {
@@ -375,7 +375,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        2460,
+        2240,
         0
       ],
       "parameters": {
@@ -406,7 +406,7 @@
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        2680,
+        2460,
         0
       ],
       "parameters": {
@@ -429,7 +429,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2900,
+        2680,
         0
       ],
       "parameters": {
@@ -466,7 +466,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3140,
+        2920,
         0
       ],
       "parameters": {
@@ -801,12 +801,12 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2440,
+        2200,
         -300
       ],
       "parameters": {
         "content": "## 2. Claim before sending\nConvex lets only one run claim an event (`/n8n/notifications/claim`). If the same event arrives twice (a Convex retry, or the 10-minute sweep), the second run gets `claimed: false` and stops here, so **no second email**.\nThe claim id is this run's execution id. After the email, the result is reported with that claim id. A failed send is reported as `SEND_FAILED`; every HTTP and email node tries 3 times first.\n**Settings** is the one place to change the Convex address (the `.convex.site` URL; `http://host.docker.internal:3211` for local Convex) and the sender address.",
-        "width": 1000,
+        "width": 1240,
         "height": 240,
         "color": 5
       }
@@ -996,7 +996,7 @@
       "main": [
         [
           {
-            "node": "Has an email address?",
+            "node": "Claim: build request",
             "type": "main",
             "index": 0
           }
@@ -1007,7 +1007,7 @@
       "main": [
         [
           {
-            "node": "Claim: build request",
+            "node": "Compose email",
             "type": "main",
             "index": 0
           }
@@ -1047,7 +1047,7 @@
       "main": [
         [
           {
-            "node": "Compose email",
+            "node": "Has an email address?",
             "type": "main",
             "index": 0
           }
