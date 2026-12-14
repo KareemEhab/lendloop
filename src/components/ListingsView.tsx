@@ -1,0 +1,127 @@
+"use client";
+
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { useRef, useState } from "react";
+import { useAnnounce } from "./Announcer";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { CardSkeletons } from "./Skeleton";
+import { ToolCard } from "./ToolCard";
+import { ToolForm } from "./ToolForm";
+
+export function ListingsView() {
+  const tools = useQuery(api.tools.listMine);
+  const createTool = useMutation(api.tools.create);
+  const updateTool = useMutation(api.tools.update);
+  const removeTool = useMutation(api.tools.remove);
+
+  const announce = useAnnounce();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<Id<"tools"> | null>(null);
+  const [deletingId, setDeletingId] = useState<Id<"tools"> | null>(null);
+  const deleting = tools?.find((tool) => tool._id === deletingId);
+
+  return (
+    <>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold">
+          My listings
+        </h1>
+        {!adding ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => setAdding(true)}
+          >
+            Add a tool
+          </button>
+        ) : null}
+      </div>
+
+      {adding ? (
+        <div className="mb-6">
+          <ToolForm
+            submitLabel="Add tool"
+            onCancel={() => setAdding(false)}
+            onSubmit={async (values) => {
+              await createTool(values);
+              setAdding(false);
+              announce("Tool added");
+            }}
+          />
+        </div>
+      ) : null}
+
+      {tools === undefined ? (
+        <CardSkeletons />
+      ) : tools.length === 0 ? (
+        <p className="notice">
+          You haven&rsquo;t listed anything yet. Add a tool so neighbors can
+          borrow it.
+        </p>
+      ) : (
+        <ul className="board grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {tools.map((tool) => (
+            <li key={tool._id} className="flex min-w-0">
+              {editingId === tool._id ? (
+                <ToolForm
+                  initial={tool}
+                  submitLabel="Save changes"
+                  onCancel={() => setEditingId(null)}
+                  onSubmit={async (values) => {
+                    await updateTool({ toolId: tool._id, ...values });
+                    setEditingId(null);
+                    announce("Changes saved");
+                  }}
+                />
+              ) : (
+                <ToolCard
+                  tool={tool}
+                  actions={
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-quiet"
+                        onClick={() => setEditingId(tool._id)}
+                      >
+                        Edit<span className="sr-only"> {tool.name}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={() => setDeletingId(tool._id)}
+                      >
+                        Delete<span className="sr-only"> {tool.name}</span>
+                      </button>
+                    </>
+                  }
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {deleting ? (
+        <ConfirmDialog
+          title={`Delete “${deleting.name}”?`}
+          confirmLabel="Delete tool"
+          onClose={() => setDeletingId(null)}
+          onConfirm={async () => {
+            await removeTool({ toolId: deleting._id });
+            // The card that opened this dialog is gone, so focus goes to the heading.
+            heading.current?.focus();
+            announce("Tool deleted");
+          }}
+        >
+          <p>
+            Neighbors will no longer see it, and any requests waiting on it are
+            cancelled. This can&rsquo;t be undone.
+          </p>
+        </ConfirmDialog>
+      ) : null}
+    </>
+  );
+}
