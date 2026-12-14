@@ -1,0 +1,208 @@
+@import "tailwindcss";
+
+/* Colors are written once, here. docs/DESIGN.md explains the choices. */
+:root {
+  color-scheme: light dark;
+  --surface: #e7ece8;
+  --surface-raised: #f8faf8;
+  --text: #14211c;
+  --text-muted: #435650;
+  --border: #9fb0a7;
+  --control-border: #62746c;
+  --accent: #0e5a4a;
+  --on-accent: #ffffff;
+  --badge: #f2c230;
+  --on-badge: #14211c;
+  --danger: #a4262c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #111a17;
+    --surface-raised: #1a2521;
+    --text: #e8efea;
+    --text-muted: #a9b9b1;
+    --border: #4a5c54;
+    --control-border: #7c8f87;
+    --accent: #6fd1b5;
+    --on-accent: #0b1411;
+    --danger: #ff9ea3;
+  }
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-ink: var(--text);
+  --color-soft: var(--text-muted);
+  --color-line: var(--border);
+  --color-control: var(--control-border);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-badge: var(--badge);
+  --color-on-badge: var(--on-badge);
+  --color-danger: var(--danger);
+  /* System fonts: nothing to download, nothing to shift while loading. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sign: Rockwell, "Roboto Slab", "Rockwell Nova", Cambria, Georgia, serif;
+}
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-sign);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply absolute left-3 top-3 z-50 -translate-y-20 rounded-md bg-accent px-4 py-2 font-semibold text-on-accent focus:translate-y-0;
+  }
+
+  .site-header {
+    @apply border-b border-line bg-raised;
+  }
+  .site-header-inner {
+    @apply mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2;
+  }
+  .wordmark {
+    @apply mr-auto inline-flex min-h-11 items-center text-xl font-bold;
+    font-family: var(--font-sign);
+  }
+  .site-nav {
+    @apply flex gap-1;
+  }
+  .site-nav a {
+    @apply inline-flex min-h-11 items-center rounded-md px-3 text-soft hover:text-ink;
+  }
+  .site-nav a[aria-current="page"] {
+    @apply font-semibold text-ink underline decoration-2 underline-offset-8;
+  }
+
+  .page {
+    @apply mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-12;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-4 font-semibold disabled:cursor-not-allowed disabled:opacity-60;
+    touch-action: manipulation;
+    transition-property: background-color, border-color;
+    transition-duration: 120ms;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-on-accent hover:brightness-110;
+  }
+  .btn-quiet {
+    @apply border-control bg-raised text-ink hover:border-ink;
+  }
+  .btn-danger {
+    @apply border-danger bg-raised text-danger hover:bg-danger hover:text-raised;
+  }
+
+  .field-label {
+    @apply mb-1 block font-semibold;
+  }
+  .field {
+    @apply block min-h-11 w-full rounded-md border border-control bg-raised px-3 py-2 text-ink;
+  }
+  .field[aria-invalid="true"] {
+    @apply border-2 border-danger;
+  }
+  .field-error {
+    @apply mt-1 text-sm font-medium text-danger;
+  }
+  .field-hint {
+    @apply mt-1 text-sm text-soft;
+  }
+
+  /* The shadow board: a wall with a faint grid of peg holes. */
+  .board {
+    background-image: radial-gradient(var(--border) 1px, transparent 1.5px);
+    background-size: 22px 22px;
+    @apply rounded-lg p-2 sm:p-4;
+  }
+  .bay {
+    @apply flex flex-col gap-2 rounded-md border border-line bg-raised p-3;
+  }
+  .bay-shape {
+    @apply flex h-20 items-center justify-center;
+  }
+  .badge {
+    border: 1px solid transparent;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold;
+  }
+  .badge-trusted {
+    @apply bg-badge text-on-badge;
+  }
+  .notice {
+    @apply rounded-md border border-line bg-raised p-4;
+  }
+}
+
+@layer components {
+  .dialog {
+    @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-line bg-raised p-5 text-ink;
+  }
+  .dialog::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+}
+
+.field::placeholder {
+  color: var(--text-muted);
+}
+
+@layer components {
+  .status-dot {
+    @apply inline-block size-3 rounded-full border-2 border-ink;
+  }
+  .status-dot-solid {
+    @apply bg-ink;
+  }
+  .skeleton {
+    @apply h-72 rounded-md border border-line bg-raised;
+  }
+}
+
+/* Windows high-contrast mode replaces colors, so shape has to carry meaning:
+   the solid dot and solid tool shapes keep their fill, outlines stay dashed. */
+@media (forced-colors: active) {
+  .status-dot-solid {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+  .btn,
+  .field,
+  .bay {
+    border-color: ButtonText;
+  }
+  .badge-trusted {
+    border-color: CanvasText;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
