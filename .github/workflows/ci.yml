@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# The workflow can read the repository and nothing else.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # No secrets: the build only needs values that look right, and
+      # .env.example holds placeholders for exactly that.
+      - name: Use the placeholder environment
+        run: cp .env.example .env.local
+
+      - name: Typecheck, lint and unit tests
+        run: npm run check
+
+      - name: Check the n8n workflow exports
+        run: npm run check:workflows
+
+      - name: Build
+        run: npm run build
