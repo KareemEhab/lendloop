@@ -260,3 +260,17 @@ h3 {
     @apply border-danger bg-raised text-danger;
   }
 }
+
+/* Loan activity (spec 007): a native disclosure, so the keyboard and screen
+   readers get open and closed for free. */
+@layer components {
+  .activity {
+    @apply border-t border-line pt-1 text-sm;
+  }
+  .activity summary {
+    @apply inline-flex min-h-11 cursor-pointer items-center font-semibold text-soft hover:text-ink;
+  }
+  .activity[open] summary {
+    @apply text-ink;
+  }
+}

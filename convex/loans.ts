@@ -5,7 +5,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { requireUser } from "./lib/auth";
 import { findBlock } from "./lib/availability";
 import { todayUtc } from "./lib/dates";
-import { loanStatusValidator } from "./lib/domain";
+import { deliveryTypeValidator, loanStatusValidator } from "./lib/domain";
 import { fail } from "./lib/errors";
 import { checkLoanDates, isOverdue } from "./lib/loanRules";
 import { assertCanTransition, createLoan, transitionLoan } from "./lib/loanTransitions";
@@ -217,5 +217,52 @@ export const listIncoming = query({
       })),
     );
     return { ...result, page };
+  },
+});
+
+// Spec 007 / US-21: what the automation did for one loan. Only the two people
+// on it and admins may read it. The loan is loaded first, then the caller is
+// checked against it. Nothing here carries an email, a name or an error code:
+// a failure is just "failed", and the admin page has the detail.
+const ACTIVITY_LIMIT = 10;
+
+export const activity = query({
+  args: { loanId: v.id("loans") },
+  returns: v.array(
+    v.object({
+      type: deliveryTypeValidator,
+      status: v.union(v.literal("sent"), v.literal("failed")),
+      at: v.number(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx);
+    const loan = await ctx.db.get(args.loanId);
+    if (loan === null) fail("NOT_FOUND", "That request does not exist.");
+    const isParty = loan.lenderId === me._id || loan.borrowerId === me._id;
+    if (!isParty && me.role !== "admin") {
+      fail("FORBIDDEN", "You can't see this request's activity.");
+    }
+
+    // Queued and in-flight rows are left out: nothing has happened yet. Each
+    // status is read newest first from its own index range, so a long run of
+    // daily reminders cannot push a failure out of view or make this slow.
+    const latest = async (status: "sent" | "failed") =>
+      ctx.db
+        .query("deliveries")
+        .withIndex("by_loan_status_updatedAt", (q) =>
+          q.eq("loanId", loan._id).eq("status", status),
+        )
+        .order("desc")
+        .take(ACTIVITY_LIMIT);
+    const rows = [...(await latest("sent")), ...(await latest("failed"))];
+    return rows
+      .map((row) => ({
+        type: row.type,
+        status: row.status === "failed" ? ("failed" as const) : ("sent" as const),
+        at: row.sentAt ?? row.updatedAt,
+      }))
+      .sort((a, b) => b.at - a.at)
+      .slice(0, ACTIVITY_LIMIT);
   },
 });

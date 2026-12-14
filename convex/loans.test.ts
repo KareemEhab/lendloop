@@ -3,7 +3,7 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { LOAN_STATUSES, type LoanStatus } from "./lib/domain";
 import { assertCanTransition } from "./lib/loanTransitions";
-import { addLoan, addTool, addUser, newTest, setToday } from "./test.setup";
+import { addDelivery, addLoan, addTool, addUser, newTest, setToday } from "./test.setup";
 
 const TODAY = "2026-03-10";
 const page = { paginationOpts: { numItems: 20, cursor: null } };
@@ -543,5 +543,97 @@ describe("loans.listMyRequests and loans.listIncoming", () => {
       paginationOpts: { numItems: 1, cursor: first.continueCursor },
     });
     expect(second.page[0].startDate).toBe("2026-03-12");
+  });
+});
+
+describe("activity", () => {
+  const HOUR = 3_600_000;
+  const NOW = Date.parse(`${TODAY}T12:00:00Z`);
+
+  // A loan with one sent notification, ready for each caller to read.
+  async function withActivity() {
+    const s = await setup();
+    const loanId = await seed(s, "2026-03-12", "2026-03-14", "approved");
+    await addDelivery(s.t, {
+      loanId,
+      recipientId: s.maya.id,
+      key: `${loanId}:loan.created`,
+      type: "loan.created",
+      status: "sent",
+      sentAt: NOW - 2 * HOUR,
+      updatedAt: NOW - 2 * HOUR,
+    });
+    return { ...s, loanId };
+  }
+
+  it("shows the lender, the borrower and an admin the same rows", async () => {
+    const s = await withActivity();
+    const expected = [{ type: "loan.created", status: "sent", at: NOW - 2 * HOUR }];
+    for (const who of [s.maya, s.omar, s.root]) {
+      expect(await who.as.query(api.loans.activity, { loanId: s.loanId })).toEqual(expected);
+    }
+  });
+
+  it("refuses a stranger, a signed-out caller and a missing loan", async () => {
+    const s = await withActivity();
+    expect(await codeOf(s.zed.as.query(api.loans.activity, { loanId: s.loanId }))).toBe("FORBIDDEN");
+    expect(await codeOf(s.t.query(api.loans.activity, { loanId: s.loanId }))).toBe("UNAUTHENTICATED");
+    await s.t.run((ctx) => ctx.db.delete(s.loanId));
+    expect(await codeOf(s.maya.as.query(api.loans.activity, { loanId: s.loanId }))).toBe("NOT_FOUND");
+  });
+
+  it("returns the newest 10, newest first, mixing sent and failed", async () => {
+    const s = await setup();
+    const loanId = await seed(s, "2026-03-01", "2026-03-05", "approved");
+    for (let day = 0; day < 12; day++) {
+      await addDelivery(s.t, {
+        loanId,
+        recipientId: s.omar.id,
+        key: `reminder:${loanId}:${day}`,
+        kind: "reminder",
+        type: "loan.overdue",
+        status: day === 11 ? "failed" : "sent",
+        errorCode: day === 11 ? "SEND_FAILED" : undefined,
+        sentAt: day === 11 ? undefined : NOW + day * HOUR,
+        updatedAt: NOW + day * HOUR,
+      });
+    }
+    const rows = await s.omar.as.query(api.loans.activity, { loanId });
+    expect(rows).toHaveLength(10);
+    expect(rows.map((r) => r.at)).toEqual(
+      [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((day) => NOW + day * HOUR),
+    );
+    expect(rows[0].status).toBe("failed");
+    expect(rows.slice(1).every((r) => r.status === "sent")).toBe(true);
+  });
+
+  it("leaves out unfinished deliveries and other loans' deliveries", async () => {
+    const s = await withActivity();
+    const otherLoan = await seed(s, "2026-04-01", "2026-04-02", "pending");
+    await addDelivery(s.t, { loanId: otherLoan, recipientId: s.maya.id, key: "k:other", status: "sent" });
+    for (const status of ["queued", "dispatched", "claimed"] as const) {
+      await addDelivery(s.t, { loanId: s.loanId, recipientId: s.omar.id, key: `k:${status}`, status });
+    }
+    const rows = await s.maya.as.query(api.loans.activity, { loanId: s.loanId });
+    expect(rows).toHaveLength(1);
+  });
+
+  it("returns exactly type, status and at: no email, name, id or error code", async () => {
+    const s = await withActivity();
+    await addDelivery(s.t, {
+      loanId: s.loanId,
+      recipientId: s.omar.id,
+      key: "k:failed",
+      status: "failed",
+      errorCode: "NO_EMAIL",
+      updatedAt: NOW,
+    });
+    const rows = await s.omar.as.query(api.loans.activity, { loanId: s.loanId });
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(Object.keys(row).sort()).toEqual(["at", "status", "type"]);
+    const text = JSON.stringify(rows);
+    expect(text).not.toContain("@");
+    expect(text).not.toContain("NO_EMAIL");
+    expect(text).not.toContain("Omar");
   });
 });

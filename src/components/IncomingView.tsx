@@ -89,6 +89,7 @@ function IncomingRow({
       <LoanRow
         articleRef={row}
         loan={loan}
+        loanId={loan._id}
         people={<>Requested by {who}</>}
         error={error}
         note={

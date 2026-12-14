@@ -54,6 +54,7 @@ export function AdminLoans() {
             <li key={loan._id}>
               <LoanRow
                 loan={loan}
+                loanId={loan._id}
                 people={
                   <>
                     Lent by {loan.lenderName} to {loan.borrowerName}

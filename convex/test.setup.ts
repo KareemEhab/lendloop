@@ -110,6 +110,7 @@ export function addDelivery(
     claimId?: string;
     claimedUntil?: number;
     errorCode?: DeliveryErrorCode;
+    sentAt?: number;
     updatedAt?: number;
   },
 ) {

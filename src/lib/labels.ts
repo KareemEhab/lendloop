@@ -115,3 +115,45 @@ const ERROR_LABELS: Record<DeliveryErrorCode, string> = {
 export function errorCodeLabel(code: DeliveryErrorCode | undefined): string {
   return code ? ERROR_LABELS[code] : "No reason was recorded.";
 }
+
+// Spec 007: one line per thing the automation did. Wording is about what was
+// sent and to whom, never the technical detail. A cancellation can go to either
+// person (the lender when the borrower cancels, the borrower when the listing
+// is removed), and the activity data does not say which, so that line stays
+// neutral.
+const ACTIVITY_SENT_LABELS: Record<DeliveryType, string> = {
+  "loan.created": "Request sent to the lender",
+  "loan.approved": "Approval sent to the borrower",
+  "loan.declined": "Decline sent to the borrower",
+  "loan.cancelled": "Cancellation notice sent",
+  "loan.returned": "Return notice sent to the borrower",
+  "loan.overdue": "Reminder sent",
+};
+
+export function activityLabel(type: DeliveryType, status: "sent" | "failed"): string {
+  return status === "sent" ? ACTIVITY_SENT_LABELS[type] : "Notification could not be sent";
+}
+
+const RELATIVE_UNITS: ReadonlyArray<{ unit: Intl.RelativeTimeFormatUnit; ms: number; max: number }> = [
+  { unit: "minute", ms: 60_000, max: 60 },
+  { unit: "hour", ms: 3_600_000, max: 24 },
+  { unit: "day", ms: 86_400_000, max: 30 },
+  { unit: "month", ms: 30 * 86_400_000, max: 12 },
+  { unit: "year", ms: 365 * 86_400_000, max: Infinity },
+];
+
+const relativeFormat = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+// "2 days ago", "yesterday", "just now". Always rounds down, so "59 minutes"
+// never reads as "1 hour". A time in the future (a slightly fast clock) counts
+// as just now. `now` is passed in so the result is the same for the same inputs.
+export function formatRelative(at: number, now: number): string {
+  const elapsed = Math.max(0, now - at);
+  if (elapsed < 60_000) return "just now";
+  for (const { unit, ms, max } of RELATIVE_UNITS) {
+    const amount = Math.floor(elapsed / ms);
+    if (amount < max) return relativeFormat.format(-amount, unit);
+  }
+  // Unreachable: the last unit has no upper limit.
+  return formatInstant(at);
+}

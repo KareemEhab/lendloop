@@ -63,6 +63,7 @@ function RequestRow({
       <LoanRow
         articleRef={row}
         loan={loan}
+        loanId={loan._id}
         people={<>Lent by {loan.otherName}</>}
         actions={
           loan.status === "pending" ? (

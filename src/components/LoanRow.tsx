@@ -1,7 +1,9 @@
 "use client";
 
+import type { Id } from "@convex/_generated/dataModel";
 import type { LoanStatus } from "@convex/lib/domain";
 import type { ReactNode, Ref } from "react";
+import { LoanActivity } from "./LoanActivity";
 import { formatDateRange, loanStatusLabel } from "@/lib/labels";
 
 export type LoanRowData = {
@@ -16,6 +18,7 @@ export type LoanRowData = {
 // is on the other side, and whatever actions the screen offers.
 export function LoanRow({
   loan,
+  loanId,
   people,
   note,
   actions,
@@ -23,6 +26,9 @@ export function LoanRow({
   articleRef,
 }: {
   loan: LoanRowData;
+  // Given where the reader may see the loan's activity (the two people on it,
+  // and admins).
+  loanId?: Id<"loans">;
   people: ReactNode;
   note?: ReactNode;
   actions?: ReactNode;
@@ -44,6 +50,7 @@ export function LoanRow({
       <p className="text-sm text-soft">{people}</p>
       {note ? <p className="text-sm">{note}</p> : null}
       {actions ? <div className="flex flex-wrap gap-2 pt-1">{actions}</div> : null}
+      {loanId ? <LoanActivity loanId={loanId} /> : null}
       {error ? (
         <p role="alert" className="field-error">
           {error}

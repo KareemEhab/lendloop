@@ -79,6 +79,8 @@ export default defineSchema({
   })
     .index("by_key", ["key"])
     .index("by_loan", ["loanId"])
+    // loans.activity: the newest sent or failed rows of one loan.
+    .index("by_loan_status_updatedAt", ["loanId", "status", "updatedAt"])
     .index("by_status_updatedAt", ["status", "updatedAt"]),
 
   // What the n8n error workflow reports. Unique per workflow and execution.
