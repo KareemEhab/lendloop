@@ -43,6 +43,8 @@ export default defineSchema({
     .index("by_tool_status", ["toolId", "status"])
     .index("by_lender", ["lenderId"])
     .index("by_borrower", ["borrowerId"])
+    // One pending request per borrower per tool.
+    .index("by_tool_borrower_status", ["toolId", "borrowerId", "status"])
     .index("by_status_endDate", ["status", "endDate"]),
 
   // Append-only: nothing updates or deletes a row. See convex/lib/audit.ts.

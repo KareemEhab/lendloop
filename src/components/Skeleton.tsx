@@ -11,3 +11,17 @@ export function CardSkeletons({ count = 3 }: { count?: number }) {
     </div>
   );
 }
+
+// The same for lists of loans: rows instead of cards.
+export function RowSkeletons({ count = 3 }: { count?: number }) {
+  return (
+    <div aria-busy="true">
+      <p className="sr-only">Loading&hellip;</p>
+      <div className="grid gap-3" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className="skeleton skeleton-row" />
+        ))}
+      </div>
+    </div>
+  );
+}

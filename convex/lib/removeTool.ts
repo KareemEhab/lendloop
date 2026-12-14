@@ -1,8 +1,11 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { transitionLoan } from "./loanTransitions";
 
 // Cancels every pending request on the tool, then deletes it. Loans that were
-// approved or finished keep their own copy of the tool name.
+// approved or finished keep their own copy of the tool name. The same helper
+// serves owners and admins: who may remove, and whether an approved loan blocks
+// it, is decided by the caller.
 export async function cancelPendingAndDelete(
   ctx: MutationCtx,
   tool: Doc<"tools">,
@@ -13,7 +16,7 @@ export async function cancelPendingAndDelete(
       q.eq("toolId", tool._id).eq("status", "pending"),
     );
   for await (const loan of pending) {
-    await ctx.db.patch(loan._id, { status: "cancelled" });
+    await transitionLoan(ctx, loan, "cancelled");
   }
   await ctx.db.delete(tool._id);
 }

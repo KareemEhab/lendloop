@@ -47,8 +47,9 @@ describe("audit log", () => {
     for (const [path, load] of Object.entries(modules)) {
       if (path.startsWith("./_generated/")) continue;
       const source = await load();
-      for (const [name, fn] of Object.entries(source as Record<string, { isPublic?: true }>)) {
-        if (fn?.isPublic && /audit/i.test(`${path}${name}`)) offenders.push(`${path}:${name}`);
+      for (const [name, fn] of Object.entries(source as Record<string, { isPublic?: true; isMutation?: true }>)) {
+        // Reading the log (admin.listAudit) is fine; only a public mutation is a risk.
+        if (fn?.isPublic && fn.isMutation && /audit/i.test(`${path}${name}`)) offenders.push(`${path}:${name}`);
       }
     }
     expect(offenders).toEqual([]);

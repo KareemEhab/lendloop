@@ -49,6 +49,13 @@ screens need a Clerk session, and there is no shared test account):
 - Keyboard-only use of the signed-in screens, and touch target sizes on a real phone.
 - Firefox and Safari: Playwright runs Chromium only.
 
+- **Specs 003 and 004 screens** (request form on the board, `/requests`, `/incoming`,
+  `/admin` with Loans, Lenders and History): built to spec 009 but never opened in a
+  browser or run through axe, because they need a signed-in Clerk session. This includes
+  the date fields, the decline, cancel and remove dialogs, and the focus moves after an
+  action (to the row, the result text, or the page heading). Please run a keyboard and
+  axe pass on them at 360, 768 and 1280 px in both themes.
+
 ## Decisions that help
 
 - Status is always written ("Available", "On loan"), next to a filled or hollow dot.
@@ -56,4 +63,8 @@ screens need a Clerk session, and there is no shared test account):
 - Buttons in repeated cards include the tool name for screen readers ("Delete
   Cordless drill").
 - One polite live region announces "Tool added", "Changes saved", "Tool deleted".
+- Loan buttons name the request: "Approve request from Sam for Cordless drill", "Cancel
+  request for Cordless drill". Loan status is words ("Waiting for a decision", "Overdue,
+  not returned yet"), never color alone. Results are announced in the same live region.
+- Date fields are native `<input type="date">` with `min` and `max`; the server checks again.
 - Reduced motion is respected; the only motion is a short button color change.

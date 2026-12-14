@@ -2,8 +2,11 @@
 
 import { api } from "@convex/_generated/api";
 import type { Category } from "@convex/lib/domain";
+import { convexQuery } from "@convex-dev/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { usePaginatedQuery } from "convex/react";
 import Link from "next/link";
+import { BoardToolActions } from "./BoardToolActions";
 import { CardSkeletons } from "./Skeleton";
 import { ToolCard } from "./ToolCard";
 import { CATEGORY_LABELS } from "@/lib/labels";
@@ -11,6 +14,7 @@ import { CATEGORY_LABELS } from "@/lib/labels";
 const PAGE_SIZE = 12;
 
 export function BoardView({ category }: { category?: Category }) {
+  const { data: me } = useQuery(convexQuery(api.users.me, {}));
   const { results, status, loadMore } = usePaginatedQuery(
     api.tools.list,
     category ? { category } : {},
@@ -53,11 +57,12 @@ export function BoardView({ category }: { category?: Category }) {
                 </p>
               }
               actions={
-                tool.isMine ? (
-                  <span className="text-sm font-semibold text-soft">
-                    Your listing
-                  </span>
-                ) : null
+                <BoardToolActions
+                  toolId={tool._id}
+                  toolName={tool.name}
+                  isMine={tool.isMine}
+                  isAdmin={me?.role === "admin"}
+                />
               }
             />
           </li>

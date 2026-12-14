@@ -122,10 +122,10 @@ export function ListingsView() {
           onClose={() => setDeletingId(null)}
           onConfirm={async () => {
             await removeTool({ toolId: deleting._id });
-            // The card that opened this dialog is gone, so focus goes to the heading.
-            heading.current?.focus();
             announce("Tool deleted");
           }}
+          // The card that opened this dialog is gone, so focus goes to the heading.
+          focusAfter={() => heading.current?.focus()}
         >
           <p>
             Neighbors will no longer see it, and any requests waiting on it are

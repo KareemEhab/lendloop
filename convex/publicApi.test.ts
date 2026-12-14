@@ -5,6 +5,10 @@ import { modules } from "./test.setup";
 // the caller. This reads every public function's argument names and checks.
 const FORBIDDEN_ARGS = ["role", "userId", "ownerId", "lenderId", "borrowerId", "tokenIdentifier"];
 
+// userId here names the person being changed, never the caller, and the function
+// starts with requireAdmin (spec 004). Anything added here needs the same reason.
+const TARGETS_ANOTHER_USER = ["./admin.ts:setTrustedLender"];
+
 type Exported = { isPublic?: true; isInternal?: true; exportArgs?: () => string };
 
 async function allExports() {
@@ -42,7 +46,7 @@ describe("public API surface", () => {
 
   it("has no public function that takes a role or a user id", async () => {
     const offenders = (await allExports())
-      .filter((f) => f.fn.isPublic)
+      .filter((f) => f.fn.isPublic && !TARGETS_ANOTHER_USER.includes(f.name))
       .filter((f) => argNames(f.fn).some((arg) => FORBIDDEN_ARGS.includes(arg)))
       .map((f) => f.name);
     expect(offenders).toEqual([]);

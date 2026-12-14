@@ -114,7 +114,7 @@ h3 {
     font-family: var(--font-sign);
   }
   .site-nav {
-    @apply flex gap-1;
+    @apply flex flex-wrap gap-1;
   }
   .site-nav a {
     @apply inline-flex min-h-11 items-center rounded-md px-3 text-soft hover:text-ink;
@@ -241,5 +241,22 @@ h3 {
   .theme-switch input:focus-visible + span {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+
+/* Loans and admin lists (specs 003 and 004). */
+@layer components {
+  .skeleton-row {
+    @apply h-32;
+  }
+  .row {
+    @apply flex flex-col gap-2 rounded-md border border-line bg-raised p-4;
+  }
+  /* Status is written in words; the border only adds emphasis to overdue. */
+  .badge-status {
+    @apply border-control bg-raised text-ink;
+  }
+  .badge-overdue {
+    @apply border-danger bg-raised text-danger;
   }
 }

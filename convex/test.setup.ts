@@ -73,7 +73,7 @@ export function addTool(
   );
 }
 
-// Loans arrive in spec 003, so tests seed them directly.
+// Seeds a loan directly, in any state, without going through loans.request.
 export function addLoan(
   t: TestConvex,
   loan: {

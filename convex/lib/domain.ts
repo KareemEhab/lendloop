@@ -22,6 +22,12 @@ export const LOAN_STATUSES = [
 ] as const;
 export const ROLES = ["user", "admin"] as const;
 
+export const LOAN_LIMITS = {
+  maxLoanDays: 30,
+  // Not in the spec: stops a request for a date decades away.
+  maxDaysAhead: 365,
+} as const;
+
 export type Category = (typeof CATEGORIES)[number];
 export type Condition = (typeof CONDITIONS)[number];
 export type LoanStatus = (typeof LOAN_STATUSES)[number];

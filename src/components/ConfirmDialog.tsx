@@ -9,14 +9,22 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  busyLabel = "Deleting…",
+  cancelLabel = "Keep it",
   onConfirm,
   onClose,
+  focusAfter,
 }: {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  busyLabel?: string;
+  cancelLabel?: string;
   onConfirm: () => Promise<void>;
   onClose: () => void;
+  // Where focus goes after a confirmed action, for when the button that opened
+  // the dialog no longer exists (its item was deleted or changed).
+  focusAfter?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
@@ -31,11 +39,15 @@ export function ConfirmDialog({
     setError("");
     try {
       await onConfirm();
-      onClose();
     } catch (caught) {
       setError(errorMessage(caught));
       setBusy(false);
+      return;
     }
+    // Closing first frees the page from the modal, so focus can move to it.
+    dialog.current?.close();
+    onClose();
+    focusAfter?.();
   }
 
   return (
@@ -60,7 +72,7 @@ export function ConfirmDialog({
           className="btn btn-quiet"
           onClick={() => dialog.current?.close()}
         >
-          Keep it
+          {cancelLabel}
         </button>
         <button
           type="button"
@@ -68,7 +80,7 @@ export function ConfirmDialog({
           disabled={busy}
           onClick={confirm}
         >
-          {busy ? "Deleting…" : confirmLabel}
+          {busy ? busyLabel : confirmLabel}
         </button>
       </div>
     </dialog>
