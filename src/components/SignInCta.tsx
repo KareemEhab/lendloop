@@ -11,7 +11,7 @@ export function SignInCta() {
         </Link>
       </Show>
       <Show when="signed-out">
-        <SignInButton mode="modal" forceRedirectUrl="/board">
+        <SignInButton mode="modal" withSignUp forceRedirectUrl="/board" signUpForceRedirectUrl="/board">
           <button type="button" className="btn btn-primary">
             Sign in to lend or borrow
           </button>

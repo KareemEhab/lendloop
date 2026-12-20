@@ -18,7 +18,7 @@ export function SiteHeader() {
             <UserButton />
           </Show>
           <Show when="signed-out">
-            <SignInButton mode="modal" forceRedirectUrl="/board">
+            <SignInButton mode="modal" withSignUp forceRedirectUrl="/board" signUpForceRedirectUrl="/board">
               <button type="button" className="btn btn-quiet">
                 Sign in
               </button>

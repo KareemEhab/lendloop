@@ -10,7 +10,7 @@ export default function SignInPage() {
       <h1 className="sr-only">Sign in</h1>
       {/* Clerk reads the URL, so it needs a Suspense boundary. */}
       <Suspense fallback={<p>Loading&hellip;</p>}>
-        <SignIn fallbackRedirectUrl="/board" />
+        <SignIn withSignUp fallbackRedirectUrl="/board" signUpFallbackRedirectUrl="/board" />
       </Suspense>
     </div>
   );
