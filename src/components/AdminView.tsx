@@ -4,19 +4,12 @@ import { api } from "@convex/_generated/api";
 import { convexQuery } from "@convex-dev/react-query";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { ADMIN_TABS, type AdminTab } from "@/lib/adminTabs";
 import { AdminAutomation } from "./AdminAutomation";
 import { AdminHistory } from "./AdminHistory";
 import { AdminLenders } from "./AdminLenders";
 import { AdminLoans } from "./AdminLoans";
 import { RowSkeletons } from "./Skeleton";
-
-export const ADMIN_TABS = [
-  { id: "loans", label: "Loans" },
-  { id: "lenders", label: "Lenders" },
-  { id: "automation", label: "Automation" },
-  { id: "history", label: "History" },
-] as const;
-export type AdminTab = (typeof ADMIN_TABS)[number]["id"];
 
 // The tab is in the URL, so each one can be bookmarked, and only the open one
 // loads its data. Convex refuses every admin function to anyone else; this

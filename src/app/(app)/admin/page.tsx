@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
-import { ADMIN_TABS, AdminView } from "@/components/AdminView";
+import { AdminView } from "@/components/AdminView";
+import { ADMIN_TABS } from "@/lib/adminTabs";
 
 export const metadata: Metadata = { title: "Admin" };
 
