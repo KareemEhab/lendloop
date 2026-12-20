@@ -1,6 +1,7 @@
 "use client";
 
 import { api } from "@convex/_generated/api";
+import { RedirectToSignIn, useAuth } from "@clerk/nextjs";
 import { useConvexMutation } from "@convex-dev/react-query";
 import { useMutation } from "@tanstack/react-query";
 import { useConvexAuth } from "convex/react";
@@ -13,6 +14,7 @@ type Status = "working" | "ready" | "error";
 // when it exists, so their queries never run before the account does.
 export function EnsureUser({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const { isLoaded: clerkLoaded, isSignedIn } = useAuth();
   const { mutate: ensureCurrent } = useMutation({
     mutationFn: useConvexMutation(api.users.ensureCurrent),
   });
@@ -41,6 +43,13 @@ export function EnsureUser({ children }: { children: ReactNode }) {
 
   if (status === "ready") return <>{children}</>;
 
+  // Signed out: the page's own auth.protect() redirect never shows, because
+  // this component holds the page back. Send the person to sign in here.
+  if (clerkLoaded && !isSignedIn) {
+    return <RedirectToSignIn />;
+  }
+
+  // Signed in to Clerk, but Convex refused the token.
   if (!isLoading && !isAuthenticated) {
     return (
       <div role="alert" className="notice">
