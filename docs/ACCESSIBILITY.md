@@ -1,4 +1,4 @@
-# Accessibility
+﻿# Accessibility
 
 Target: WCAG 2.2 AA. This page says what was checked, how, and what was not.
 Automated tools find only some problems, so passing them is the minimum.
@@ -15,46 +15,51 @@ then runs Chromium against it).
 | No Content-Security-Policy errors | same file | Page errors and console on `/`. |
 | Theme switch | same file | Saved choice is applied before the first paint, System follows the device, arrow keys work. |
 
-## Checked by hand
+The signed-in pages are not in the automated suite, because it has no Clerk
+session. They were checked by hand, below.
 
-Done in a browser during the build, with throwaway mock data (the signed-in
-screens need a Clerk session, and there is no shared test account):
+## Checked by hand, signed in
 
-- Board cards, category filter, listing form (with errors) and skeleton placeholders
-  at 360, 768 and 1280 px, in light and dark: no horizontal scroll, layout holds,
-  long names wrap. The same mock page also passed axe at all six combinations.
-  The mock page was deleted afterwards.
-- The delete dialog (native `<dialog>`): opens and shows a server error in place;
-  closing it was not tested.
-- Form errors: focus moves to the first invalid field, the message is tied to the
-  field and visible.
+One manual pass in Edge (Chromium) with a real Clerk development session and
+real data, against the full local stack. axe-core was injected into the page and
+run with the same rule sets as the e2e test.
+
+- **axe, no violations** on `/board` (also with the request form open),
+  `/listings` (also with the form showing errors), `/requests`, `/incoming` and
+  the four `/admin` tabs (Loans, Lenders, Automation, History). Light and dark at
+  1280 px; light and dark at 360, 768 and 640 px in separate windows of that width.
+- **Layout at 360, 768 and 640 px:** no horizontal scroll and no element past the
+  right edge on any of those pages. This was measured in the page, not judged from
+  screenshots. 640 px stands in for 1280 px at 200% zoom.
+- **Keyboard only:** a Tab walk through `/board` (order follows the page, every
+  control shows the 3px focus ring), adding a tool, form errors (focus goes to the
+  first invalid field, the message is tied to it), the delete dialog (focus moves
+  in, Escape closes it and focus returns), and Clerk's user menu (Enter opens it
+  with focus inside, Escape closes it and focus returns to the button).
+- **Focus after an action**, checked after doing it with the mouse: closing the
+  tool form returns focus to Add or to the tool's Edit button, deleting moves
+  focus to the "My listings" heading, cancelling a request moves it to
+  the row, and removing a listing as admin moves it to the page heading.
+- **Announcements:** the live region was read in the DOM after each action ("Tool
+  added", "Changes saved", "Tool deleted", request results). Not heard with a
+  screen reader.
+
+Bugs this pass found and fixed: the account button had no focus ring, focus was
+lost when the tool form opened or closed, and the Activity row did not show that
+it opens.
 
 ## Not tested
 
-- **The real signed-in screens** (`/board`, `/listings`) against a live Clerk
-  session. Their parts were checked as above, but not the assembled pages with
-  real data and Clerk's own header button. Please run axe and a keyboard pass
-  on them with real keys.
-- **Clerk's sign-in and account pop-ups.** The placeholder keys cannot load
-  Clerk, so the sign-in modal, its focus handling and its theme match
-  (set through Clerk's `appearance` variables) were not seen.
-- **Screen readers.** No NVDA, JAWS or VoiceOver pass. The live region, focus
-  return after deleting and dialog behaviour rely on standard markup and
-  were not heard.
-- **Windows high-contrast mode** and **200% zoom** were not run. The CSS handles
-  forced colors (solid and outline shapes still differ), and layout uses
-  relative units, but this is unverified.
-- **Focus return after a delete** is implemented (focus goes to the "My listings"
-  heading) but was not exercised end to end.
-- Keyboard-only use of the signed-in screens, and touch target sizes on a real phone.
-- Firefox and Safari: Playwright runs Chromium only.
-
-- **Specs 003 and 004 screens** (request form on the board, `/requests`, `/incoming`,
-  `/admin` with Loans, Lenders and History): built to spec 009 but never opened in a
-  browser or run through axe, because they need a signed-in Clerk session. This includes
-  the date fields, the decline, cancel and remove dialogs, and the focus moves after an
-  action (to the row, the result text, or the page heading). Please run a keyboard and
-  axe pass on them at 360, 768 and 1280 px in both themes.
+- **Screen readers.** No NVDA, JAWS or VoiceOver pass. Labels, live regions and
+  dialog markup were read from the DOM, not heard.
+- **Real browser zoom** at 200% and 400%, and text-only zoom. A 640 px window was
+  used instead.
+- **Narrow widths by eye.** Checked with axe and measurements, not screenshots.
+- **Windows high-contrast mode.** The CSS handles forced colors, but it was not run.
+- **Touch** on a real phone, including target sizes.
+- **Firefox and Safari.** Only Chromium (Playwright and Edge).
+- **Clerk's sign-in modal and hosted pages** with the keyboard or axe. Clerk owns
+  that markup; only its user menu was tried.
 
 ## Decisions that help
 

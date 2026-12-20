@@ -221,8 +221,11 @@ The 394 Vitest tests, by file: `loans` 81 (every state change, dates, overlap, p
 
 ## Known limits
 
-- **Signed-in screens have never been opened in a browser** with a real Clerk session, by axe or by hand. That includes the Activity disclosure. Its data is tested, and so are its wording and time formatting, but not how it looks or how a screen reader reads it. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for what was and was not checked.
-- The Clerk steps (step 3), the **Retry** button and the Convex dashboard edit in the reminder test have not been tested. The Convex, n8n and Mailpit path, including a forced failure and a repeated reminder, was tested against a local stack with rows inserted directly instead of signing in.
+- **What a manual pass covered.** The whole stack was run locally (Clerk development keys, local Convex, n8n, Mailpit) and every signed-in screen was used in Edge (Chromium) with one real Clerk account: add, edit and delete a tool, the board and its filter, request, approve, decline, cancel and mark returned with each email checked in Mailpit, Activity, all four Admin tabs (remove a listing, trusted lender, audit log), a failed email with Mailpit stopped and then **Retry**, the overdue reminder run by hand, the rate-limit messages, and a non-admin view of `/admin`. axe found no violations on any signed-in page, light and dark, at 360, 768, 640 and 1280 px. Eight bugs found this way were fixed, each in its own `Fix:` commit.
+- **The second person was not a second browser.** Only one real Clerk account was used. The other side of each loan (requesting from or approving for that account) was played by seeded users through `npx convex run --identity`, which calls the same public functions with a made-up identity. A stranger calling another person's loan got `FORBIDDEN`. Signing out and in as a different Clerk user on the same browser was not tried; the cache reset for that case is covered by code review only.
+- **Not checked by eye at narrow widths.** At 360, 768 and 640 px (used as a stand-in for 200% zoom) the pages were checked by axe and by measuring that nothing overflows, not by looking at screenshots. Real browser zoom, screen readers, Firefox and Safari were not tried. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+- In development Clerk's user button logs a React hydration warning, and the first signed-in page takes a few seconds while the account is set up. Production timing was not measured.
+- The board still shows **Request** on a tool you already have a pending request for; the server refuses the duplicate with a clear message.
 - An email can be sent twice if n8n sends it and stops before reporting. Email has no exactly-once delivery, so we chose a rare repeat over a lost message. "Sent" means the mail server accepted it: bounces are not tracked.
 - Changing a signing secret has a short window where calls get `401` and are retried. See [docs/PRODUCTION.md](docs/PRODUCTION.md).
 - Dates are UTC calendar days. A query left open past midnight UTC can show yesterday's availability until it next runs; every change checks again.
@@ -236,6 +239,7 @@ This project was built with Claude, under my direction, with the specs written b
 
 - **Claude Opus** drafted the [requirements](docs/RSD.md) and [specs](specs/README.md) from the brief and my decisions, and reviewed each step before it was committed.
 - **Claude Sonnet** wrote the code and tests, one spec at a time.
+- **Claude Opus** also ran the manual test pass described under Known limits, driving my browser, and wrote the fixes it found. I signed in to Clerk and pasted the keys myself.
 - **Public skills** guided the work: Anthropic's `frontend-design`, Vercel's React and web design guidelines, and the official Convex, Clerk and n8n skills. They are kept locally and are not in this repository.
 
 AI output can be wrong, so the permission rules and state changes have tests, and the limits above say what has not been checked.

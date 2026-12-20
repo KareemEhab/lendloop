@@ -49,3 +49,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# private notes for the author
+/docs/INTERVIEW-GUIDE.md
