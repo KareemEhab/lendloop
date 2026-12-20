@@ -17,6 +17,8 @@ export default clerkMiddleware({
     strict: true,
     directives: {
       "connect-src": convexOrigins(),
+      // Clerk's sign-in card draws a small inline SVG pattern.
+      "img-src": ["data:"],
       "frame-ancestors": ["'none'"],
       "object-src": ["'none'"],
       "base-uri": ["'self'"],
