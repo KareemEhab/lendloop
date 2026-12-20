@@ -273,4 +273,13 @@ h3 {
   .activity[open] summary {
     @apply text-ink;
   }
+  /* inline-flex drops the native marker, so draw one: it shows the row opens.
+     The empty alt text keeps screen readers from reading the arrow. */
+  .activity summary::before {
+    content: "▸" / "";
+    margin-inline-end: 0.375rem;
+  }
+  .activity[open] summary::before {
+    content: "▾" / "";
+  }
 }
