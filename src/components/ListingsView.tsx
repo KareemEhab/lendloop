@@ -4,7 +4,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { convexQuery, useConvexMutation } from "@convex-dev/react-query";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAnnounce } from "./Announcer";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CardSkeletons } from "./Skeleton";
@@ -30,6 +30,29 @@ export function ListingsView() {
   const [deletingId, setDeletingId] = useState<Id<"tools"> | null>(null);
   const deleting = tools?.find((tool) => tool._id === deletingId);
 
+  // After a form closes, focus goes back to the button that opened it, so a
+  // keyboard user keeps their place. Done after render, once the button exists.
+  const addButton = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<Id<"tools"> | "add" | null>(null);
+  useEffect(() => {
+    const pending = returnFocus.current;
+    if (pending === null) return;
+    returnFocus.current = null;
+    const target =
+      pending === "add"
+        ? addButton.current
+        : document.getElementById(`edit-${pending}`);
+    target?.focus();
+  });
+  function closeAdd() {
+    returnFocus.current = "add";
+    setAdding(false);
+  }
+  function closeEdit(toolId: Id<"tools">) {
+    returnFocus.current = toolId;
+    setEditingId(null);
+  }
+
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -38,6 +61,7 @@ export function ListingsView() {
         </h1>
         {!adding ? (
           <button
+            ref={addButton}
             type="button"
             className="btn btn-primary"
             onClick={() => setAdding(true)}
@@ -51,10 +75,10 @@ export function ListingsView() {
         <div className="mb-6">
           <ToolForm
             submitLabel="Add tool"
-            onCancel={() => setAdding(false)}
+            onCancel={closeAdd}
             onSubmit={async (values) => {
               await createTool(values);
-              setAdding(false);
+              closeAdd();
               announce("Tool added");
             }}
           />
@@ -80,10 +104,10 @@ export function ListingsView() {
                 <ToolForm
                   initial={tool}
                   submitLabel="Save changes"
-                  onCancel={() => setEditingId(null)}
+                  onCancel={() => closeEdit(tool._id)}
                   onSubmit={async (values) => {
                     await updateTool({ toolId: tool._id, ...values });
-                    setEditingId(null);
+                    closeEdit(tool._id);
                     announce("Changes saved");
                   }}
                 />
@@ -93,6 +117,7 @@ export function ListingsView() {
                   actions={
                     <>
                       <button
+                        id={`edit-${tool._id}`}
                         type="button"
                         className="btn btn-quiet"
                         onClick={() => setEditingId(tool._id)}

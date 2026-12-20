@@ -8,7 +8,7 @@ import {
   type Condition,
 } from "@convex/lib/domain";
 import { checkToolText, type ToolTextErrors } from "@convex/lib/toolRules";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/errors";
 import { CATEGORY_LABELS, CONDITION_LABELS } from "@/lib/labels";
 
@@ -41,6 +41,13 @@ export function ToolForm({
   const [errors, setErrors] = useState<ToolTextErrors>({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // The button that opened this form is replaced by it, so focus would fall
+  // to the page. Start in the first field instead.
+  const nameField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    nameField.current?.focus();
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,6 +87,7 @@ export function ToolForm({
           Name
         </label>
         <input
+          ref={nameField}
           id={`${id}-name`}
           name="name"
           type="text"
