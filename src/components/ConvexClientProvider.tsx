@@ -47,11 +47,16 @@ function QueryProvider({ children }: { children: ReactNode }) {
 
   // On a shared computer, the next person must never see the last person's
   // data, so everything cached is dropped when the signed-in user changes.
+  // `undefined` means Clerk is still loading, which is not a change of person.
+  // resetQueries (not clear) drops the data but keeps mounted queries live,
+  // so they fetch again for the new person instead of keeping a stale answer.
   const lastUserId = useRef(userId);
   useEffect(() => {
-    if (lastUserId.current !== userId) {
-      lastUserId.current = userId;
-      queryClient.clear();
+    if (userId === undefined) return;
+    const previous = lastUserId.current;
+    lastUserId.current = userId;
+    if (previous !== undefined && previous !== userId) {
+      void queryClient.resetQueries();
     }
   }, [userId, queryClient]);
 
