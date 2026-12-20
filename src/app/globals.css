@@ -91,6 +91,18 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Clerk's own styles remove the outline from its avatar button and leave
+   no focus indicator, so put ours back. Clerk also sets its own --accent
+   inside its components, so our color comes in under another name, resolved
+   on the root element. */
+html {
+  --app-focus: var(--accent);
+}
+.cl-userButtonTrigger:focus-visible {
+  outline: 3px solid var(--app-focus) !important;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
